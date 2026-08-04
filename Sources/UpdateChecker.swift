@@ -33,6 +33,21 @@ enum UpdateChecker {
         return contents.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    // What the About panel shows: the version alone for a real release
+    // build (COMMIT is written empty when build.sh finds HEAD sitting
+    // exactly on a tag), or version + short SHA for a dev build, so two
+    // local builds off the same version number are distinguishable.
+    static var displayVersion: String {
+        commitSHA.isEmpty ? currentVersion : "\(currentVersion) (\(commitSHA))"
+    }
+
+    private static var commitSHA: String {
+        guard let resourceURL = Bundle.main.resourceURL,
+              let contents = try? String(contentsOf: resourceURL.appendingPathComponent("COMMIT"), encoding: .utf8)
+        else { return "" }
+        return contents.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     static func checkManually(completion: @escaping (Outcome) -> Void) {
         fetchLatestVersion { latest in
             guard let latest else { completion(.failed); return }

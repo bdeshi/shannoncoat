@@ -53,6 +53,18 @@ command -v swiftc >/dev/null || { echo "error: swiftc not found (install Xcode C
 # panel and the update checker read the same file this script stamped into
 # Info.plist above.
 cp "$VERSION_FILE" "$APP/Contents/Resources/VERSION"
+
+# COMMIT is the short SHA the About panel appends to the version, so a dev
+# build is distinguishable from another — left empty for a real release
+# build (HEAD sitting exactly on a tag, which is how release.yml checks
+# this out), since the version number alone is unambiguous there.
+GIT_SHA=""
+if git -C "$SCRIPT_DIR" rev-parse --git-dir >/dev/null 2>&1 \
+    && ! git -C "$SCRIPT_DIR" describe --tags --exact-match >/dev/null 2>&1; then
+  GIT_SHA="$(git -C "$SCRIPT_DIR" rev-parse --short HEAD 2>/dev/null || true)"
+fi
+printf '%s' "$GIT_SHA" >"$APP/Contents/Resources/COMMIT"
+
 swiftc -O "$SOURCES_DIR"/*.swift -o "$APP/Contents/MacOS/launcher"
 
 touch "$APP"

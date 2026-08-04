@@ -274,7 +274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
         Author: \(author)
         Source: \(homepage)
 
-        Version: \(UpdateChecker.currentVersion)
+        Version: \(UpdateChecker.displayVersion)
         """
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "shannoncoat",

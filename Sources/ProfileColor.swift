@@ -18,9 +18,18 @@ enum ProfileColor {
         return hash
     }
 
+    // A brightness/saturation pair that reads clearly on its own
+    // background — a color bright enough to pop on a dark menu would wash
+    // out on a light one, and vice versa, so this picks per current
+    // appearance rather than using one fixed value for both.
+    private static func isDarkAppearance() -> Bool {
+        NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
+
     static func dotColor(for name: String) -> NSColor {
         let hue = CGFloat(fnv1aHash(name) % 360) / 360.0
-        return NSColor(calibratedHue: hue, saturation: 0.65, brightness: 0.9, alpha: 1.0)
+        let (saturation, brightness): (CGFloat, CGFloat) = isDarkAppearance() ? (0.90, 1.0) : (1.0, 0.55)
+        return NSColor(calibratedHue: hue, saturation: saturation, brightness: brightness, alpha: 1.0)
     }
 
     // `dimmed` marks a profile that isn't actually running right now — the
