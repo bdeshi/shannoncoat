@@ -3,9 +3,6 @@
 // ProfileStore/ClaudeControl in-process — no subprocess, no text parsing.
 import AppKit
 
-private let author = "bdeshi"
-private let homepage = "https://github.com/bdeshi/shannoncoat"
-
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveStateDelegate {
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
@@ -263,23 +260,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
         ManageWindowController.shared.show()
     }
 
+    // About lives as a tab in the same window (see ManageWindow.swift)
+    // rather than the standard NSApp About panel — the standard panel
+    // auto-appends its own "Version X (Y)" line from Info.plist's
+    // CFBundleVersion/CFBundleShortVersionString, which are identical in
+    // this build, so it was showing that duplicated alongside our own
+    // version line.
     @objc func showAbout() {
-        // Accessory apps (no Dock icon) don't auto-activate for a window
-        // they open, so the standard About panel would appear behind
-        // whatever's frontmost without this.
-        NSApp.activate(ignoringOtherApps: true)
-        let credits = """
-        Which coat will Claude wear today? Menu bar switcher for running multiple isolated Claude Desktop profiles side by side — each paired with its own Claude Code config so the two never cross-contaminate.
-
-        Author: \(author)
-        Source: \(homepage)
-
-        Version: \(UpdateChecker.displayVersion)
-        """
-        NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "shannoncoat",
-            .credits: NSAttributedString(string: credits),
-        ])
+        ManageWindowController.shared.update(currentInfos)
+        ManageWindowController.shared.show(tab: .about)
     }
 
     @objc func quitClaude() {

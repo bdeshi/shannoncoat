@@ -54,12 +54,21 @@ command -v swiftc >/dev/null || { echo "error: swiftc not found (install Xcode C
 # Info.plist above.
 cp "$VERSION_FILE" "$APP/Contents/Resources/VERSION"
 
-# COMMIT is the short SHA the About panel appends to the version, so a dev
+# COMMIT is the short SHA the About tab appends to the version, so one dev
 # build is distinguishable from another — left empty for a real release
-# build (HEAD sitting exactly on a tag, which is how release.yml checks
-# this out), since the version number alone is unambiguous there.
+# build, since the version number alone is unambiguous there. A release
+# build is one of:
+#   - SHANNONCOAT_RELEASE_BUILD set by release.yml, which already knows
+#     for certain whether it's building a tag — trusted outright rather
+#     than re-derived, since `git describe` needs full tag refs that a
+#     CI runner's shallow checkout isn't guaranteed to have fetched.
+#   - a local/manual build with HEAD sitting exactly on a tag (checked
+#     via `git describe`, which is reliable here since a normal
+#     non-shallow local clone has its full tag history).
 GIT_SHA=""
-if git -C "$SCRIPT_DIR" rev-parse --git-dir >/dev/null 2>&1 \
+if [[ -n "${SHANNONCOAT_RELEASE_BUILD:-}" ]]; then
+  : # release build — leave GIT_SHA empty
+elif git -C "$SCRIPT_DIR" rev-parse --git-dir >/dev/null 2>&1 \
     && ! git -C "$SCRIPT_DIR" describe --tags --exact-match >/dev/null 2>&1; then
   GIT_SHA="$(git -C "$SCRIPT_DIR" rev-parse --short HEAD 2>/dev/null || true)"
 fi
