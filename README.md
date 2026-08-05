@@ -1,6 +1,4 @@
-# shannoncoat
-
-*which coat will Claude wear today?*
+![shannoncoat — which coat will Claude wear today?](docs/hero.png)
 
 Run multiple isolated Claude profiles on macOS — each one its own Claude Desktop
 **and** its own paired Claude Code setup — and tell their windows apart at a
@@ -129,3 +127,9 @@ One thing worth setting up: an unsigned local build gets a new code identity
 every time, which silently invalidates its Accessibility grant on each rebuild.
 `.env.example` walks through creating a self-signed certificate once so the
 permission survives.
+
+---
+
+shannoncoat started as the shell script in the first commit, written by hand.
+Claude Code built the app out of it — most of the Swift, the icon, and this
+README — working from direction, review and testing.
