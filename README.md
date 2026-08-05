@@ -37,10 +37,11 @@ one is up, dots alone when there are more (hover for the names).
 
 Open the menu and:
 
-- **Click a profile** to switch to it. Every other running profile is quit
-  first, so you end up with just that one.
+- **Click a profile that isn't running** to switch to it. Every other running
+  profile is quit first, so you end up with just that one.
+- **Click a profile that is already running** to bring its window forward,
+  leaving everything else where it is.
 - **Shift-click a profile** to open it *alongside* whatever is already running.
-- **Click a running profile** to bring its window to the front.
 
 A `⇆` marks the profile you last switched to. **Close Profile** quits one
 profile; **Quit Claude** quits all of them and leaves shannoncoat running.

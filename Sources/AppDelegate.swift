@@ -360,7 +360,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
         }
     }
 
+    // Switching means "make this the one that's running" — so it only has to
+    // quit anything when the profile isn't up yet. Clicking one that's
+    // already open is a request to look at it, not to tear down the window
+    // beside it: the menu shows every running profile at once, so the click
+    // that reaches for the second one is almost always someone moving
+    // between two open windows rather than asking for one of them to go.
+    // Quitting the neighbour there costs a relaunch and whatever was on
+    // screen, to carry out an instruction nobody gave.
     private func switchTo(_ profile: ResolvedProfile) {
+        guard !currentInfos.contains(where: { $0.profile.name == profile.name && $0.running }) else {
+            openProfile(profile)
+            return
+        }
         let others = currentInfos.filter { $0.running && $0.profile.name != profile.name }
         guard !others.isEmpty else { openProfile(profile); return }
         var remaining = others.count
