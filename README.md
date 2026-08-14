@@ -43,11 +43,15 @@ one is up, dots alone when there are more (hover for the names).
 
 Open the menu and:
 
-- **Click a profile that isn't running** to switch to it. Every other running
-  profile is quit first, so you end up with just that one.
-- **Click a profile that is already running** to bring its window forward,
-  leaving everything else where it is.
-- **Shift-click a profile** to open it *alongside* whatever is already running.
+- **Click a profile** to switch to it. Every other running profile is quit
+  first, so you end up with just that one — including when the profile you
+  clicked is already up, in which case it's the neighbours that go.
+- **Shift-click a profile** to open it *alongside* whatever is already running,
+  or to bring its window forward if it's already up, leaving everything else
+  where it is.
+
+If you open alongside more often than you switch, **Settings → Click a profile
+to** swaps the two around.
 
 A `⇆` marks the profile you last switched to. **Close Profile** quits one
 profile; **Quit Claude** quits all of them and leaves shannoncoat running.
@@ -89,6 +93,8 @@ it's running, it's quit first.
 ## Settings
 
 - **Launch at Login** — start shannoncoat automatically.
+- **Click a profile to** — whether plain click switches and Shift-click opens
+  alongside, or the reverse.
 - **Window tag** — name chip or coloured dot.
 - **Automatically check for updates** — once a day at most.
 

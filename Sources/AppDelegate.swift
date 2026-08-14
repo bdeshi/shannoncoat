@@ -4,6 +4,43 @@
 import AppKit
 import ApplicationServices
 
+// What clicking a profile in the menu does. The two actions are always both
+// reachable — whichever one isn't on the plain click is on Shift-click — so
+// this is a swap, not an on/off.
+enum MenuClickAction: String {
+    case switchTo
+    case openAlongside
+
+    // Names the action generically, for the menu's two hint lines — the
+    // per-profile tooltips say what it does to that profile as things
+    // actually stand (see AppDelegate.outcome).
+    var phrase: String {
+        switch self {
+        case .switchTo: return "switch (quits the others)"
+        case .openAlongside: return "open alongside"
+        }
+    }
+}
+
+// One setting for the whole app, stored as the *plain* click's action; the
+// Shift-click action is derived, which keeps the two from ever being set to
+// the same thing.
+enum MenuClickBehavior {
+    private static let plainClickKey = "MenuPlainClickAction"
+
+    static var plainClick: MenuClickAction {
+        get {
+            UserDefaults.standard.string(forKey: plainClickKey)
+                .flatMap(MenuClickAction.init(rawValue:)) ?? .switchTo
+        }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: plainClickKey) }
+    }
+
+    static var shiftClick: MenuClickAction {
+        plainClick == .switchTo ? .openAlongside : .switchTo
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveStateDelegate {
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
@@ -239,15 +276,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
         menu.addItem(header)
         menu.addItem(.separator())
 
-        let hint = NSMenuItem(title: "\u{21e7}-click to open alongside", action: nil, keyEquivalent: "")
-        hint.isEnabled = false
-        menu.addItem(hint)
+        // Read once per rebuild rather than per item. The menu is rebuilt
+        // from scratch on every open, so changing the setting is reflected
+        // the next time the menu is shown without anything having to tell
+        // the delegate about it.
+        let plainClick = MenuClickBehavior.plainClick
+        let shiftClick = MenuClickBehavior.shiftClick
+
+        // Both gestures are spelled out, not just the modified one: which is
+        // which is now a setting, so a single line about Shift would leave the
+        // plain click to be assumed — and it's the plain click that quits
+        // things when it's the one bound to switching.
+        for (gesture, action) in [("Click", plainClick), ("\u{21e7}-click", shiftClick)] {
+            let hint = NSMenuItem(title: "\(gesture) to \(action.phrase)", action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+            menu.addItem(hint)
+        }
         menu.addItem(.separator())
 
         for info in profiles {
-            // Click = exclusive switch (quits every other running profile).
-            // Shift-click = open alongside instead, without disturbing
-            // anything else that's running.
+            // One click switches (quitting every other running profile), the
+            // other opens alongside without disturbing what's running — which
+            // is on the plain click and which is on Shift is the user's
+            // choice, see MenuClickBehavior.
             let title = info.profile.name == liveState.lastActiveName
                 ? "\(info.profile.name)  \u{21c6}" : info.profile.name
             let item = NSMenuItem(title: title, action: #selector(pick(_:)), keyEquivalent: "")
@@ -255,7 +306,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
             item.representedObject = info.profile.name
             item.image = ProfileColor.dotImage(for: info.profile.name, dimmed: !info.running)
             item.state = info.running ? .on : .off
-            item.toolTip = info.running ? "Running — click to focus" : "Click to switch • Shift-click to open alongside"
+            item.toolTip = "Click to \(outcome(of: plainClick, for: info))"
+                + " • \u{21e7}-click to \(outcome(of: shiftClick, for: info))"
             menu.addItem(item)
         }
 
@@ -297,6 +349,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
         let quitSelfItem = NSMenuItem(title: "Quit shannoncoat", action: #selector(quitSelf), keyEquivalent: "q")
         quitSelfItem.target = self
         menu.addItem(quitSelfItem)
+    }
+
+    // What a gesture will actually do to THIS profile as things stand — the
+    // same action reads differently depending on what's up. Switching only
+    // quits neighbours when there are neighbours to quit, and opening
+    // alongside is only "alongside" something when something else is running.
+    private func outcome(of action: MenuClickAction, for info: ProfileInfo) -> String {
+        let others = currentInfos.filter { $0.running && $0.profile.name != info.profile.name }.count
+        let reach = info.running ? "focus it" : "start it"
+        switch action {
+        case .openAlongside:
+            return others == 0 ? reach : "\(reach), leaving the others running"
+        case .switchTo:
+            guard others > 0 else { return reach }
+            return "\(reach), quitting the other \(others == 1 ? "profile" : "\(others) profiles")"
+        }
     }
 
     // Shown once at launch when nothing is running. A checklist rather
@@ -342,10 +410,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
               let profile = currentInfos.first(where: { $0.profile.name == name })?.profile
         else { return }
         liveState.markActive(name)
-        if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
-            openProfile(profile)
-        } else {
-            switchTo(profile)
+        let shiftHeld = NSApp.currentEvent?.modifierFlags.contains(.shift) == true
+        switch shiftHeld ? MenuClickBehavior.shiftClick : MenuClickBehavior.plainClick {
+        case .openAlongside: openProfile(profile)
+        case .switchTo: switchTo(profile)
         }
     }
 
@@ -360,19 +428,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, LiveSt
         }
     }
 
-    // Switching means "make this the one that's running" — so it only has to
-    // quit anything when the profile isn't up yet. Clicking one that's
-    // already open is a request to look at it, not to tear down the window
-    // beside it: the menu shows every running profile at once, so the click
-    // that reaches for the second one is almost always someone moving
-    // between two open windows rather than asking for one of them to go.
-    // Quitting the neighbour there costs a relaunch and whatever was on
-    // screen, to carry out an instruction nobody gave.
+    // Switching means "make this the one that's running", so it quits the
+    // others whether or not this profile is already up.
+    //
+    // It used to bail out early for an already-running profile, on the
+    // reasoning that a click reaching for a second open window is someone
+    // moving between windows rather than asking for one to go. That guess is
+    // exactly what MenuClickBehavior now settles: both actions have a gesture
+    // of their own, so choosing the switch gesture *is* the instruction, and
+    // second-guessing it left no way to ask for an exclusive switch at all
+    // once the target was up.
     private func switchTo(_ profile: ResolvedProfile) {
-        guard !currentInfos.contains(where: { $0.profile.name == profile.name && $0.running }) else {
-            openProfile(profile)
-            return
-        }
         let others = currentInfos.filter { $0.running && $0.profile.name != profile.name }
         guard !others.isEmpty else { openProfile(profile); return }
         var remaining = others.count
