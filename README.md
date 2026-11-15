@@ -1,14 +1,15 @@
 ![shannoncoat — which coat will Claude wear today?](docs/hero.png)
 
 Run multiple isolated [**\***](#isolation) Claude profiles on macOS from a
-menu-bar item — each its own Claude Desktop **and** paired Claude Code setup,
+menu-bar item — each its own Claude Desktop *and paired Claude Code* setup,
 its windows tagged to tell them apart. Your normal install is untouched.
 
 ---
 > [!NOTE]
-> shannoncoat started as the shell script in the first commit, written by hand.
-Claude built the GUI app out of it — most of the Swift, the icon, and this
-README — working from human direction, review, and dogfooding.
+> shannoncoat started as the shell script in the first commit (815f0306c7),
+> written by hand. Claude built the GUI app out of it — most of the Swift,
+> the icon, and README — working from human direction, review, and dogfooding.
+> YMMV.
 
 ## Install
 
@@ -96,6 +97,7 @@ one-off self-signed certificate that avoids it.
 ## Isolation
 
 > [!IMPORTANT]
-> Isolation isn't perfect. Claude and Claude Code can have effectively full disk
-> access from any profile, default config folders included, and some integrations
-> — skills, plugins — hardcode `~/.claude` and write there.
+> Isolation, like everything else around these agents, is only best-effort.
+> Claude and Claude Code can have effectively full disk access from any profile,
+> default config folders included, and many integrations — skills, plugins,
+> commands — can hardcode `~/.claude` and write there.
